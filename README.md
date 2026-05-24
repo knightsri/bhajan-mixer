@@ -269,6 +269,45 @@ Console output keeps you informed:
 - Automatic cleanup of intermediate files
 - Optimized for continuous operation
 
+### Docker Compose
+
+A root `docker-compose.yml` wires up both pieces of the project:
+
+| Service | What it is | Started by |
+|---------|------------|------------|
+| `gdrive-player` | Long-running [Google Drive MP3 player](utilities/) web server | `docker compose up` |
+| `mixer` | One-shot CLI playlist mixer (this app) | `docker compose run` (profile `mixer`) |
+
+**Start the player (web server):**
+```bash
+docker compose up -d gdrive-player
+# Open http://localhost:3099  (override with PLAYER_PORT)
+```
+
+Copy `.env.example` to `.env` to change the host port:
+```bash
+cp .env.example .env   # then edit PLAYER_PORT
+```
+
+**Run the mixer (batch job)** — args after the service name are passed to `bhajan-mixer.py`:
+```bash
+docker compose run --rm mixer --album "Morning Bhajans" \
+  https://youtube.com/playlist?list=PLxxx \
+  https://youtube.com/watch?v=yyyy
+```
+Output lands in `./output`; YouTube downloads are cached in `./.YTCACHE`.
+
+> **Local-directory sources:** Compose only mounts `output` and `.YTCACHE`. To mix
+> in local music folders, use the wrapper scripts (`bhajan-mixer.bat` /
+> `bhajan-mixer.sh`) — they auto-detect and mount local paths. See [Quick Start](#quick-start).
+
+**Lifecycle:**
+```bash
+docker compose logs -f gdrive-player   # tail player logs
+docker compose down                    # stop and remove the player
+docker compose build                   # rebuild images after code changes
+```
+
 ## Advanced Usage
 
 ### YouTube Download Caching
